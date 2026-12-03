@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Админ · {{ app_title }}{% endblock %}
+{% block nav %}{% include "admin_nav.html" %}{% endblock %}
+{% block content %}
+
+{% if weak_password %}
+<div class="flash error">Паролата за админ е по подразбиране („admin“). Сменете я в docker-compose.yml (ADMIN_PASSWORD).</div>
+{% endif %}
+
+<div class="grid2">
+  <section class="card">
+    <h2>Състояние</h2>
+    <p>Подадени гласове: <strong>{{ total }}</strong> · Кандидати: <strong>{{ cands|length }}</strong> ·
+       За председател: <strong>{{ chair_count }} / {{ CHAIR_OPTIONS }}</strong></p>
+    {% if chair_count == 0 or cands|length < SEATS %}
+      <p class="warn">Гласуването няма да е достъпно, докато няма поне {{ SEATS }} кандидати и поне един кандидат за председател.</p>
+    {% endif %}
+    <p>Връзка за гласуване:<br><a href="{{ vote_url }}" target="_blank">{{ vote_url }}</a></p>
+  </section>
+
+  <section class="card">
+    <h2>Настройки</h2>
+    <form method="post" action="{{ url_for('admin_settings') }}">
+      <label class="check"><input type="checkbox" name="voting_open" value="1" {% if voting_open %}checked{% endif %}> Гласуването е отворено</label>
+      <label>Публичен адрес (за QR кода)
+        <input name="public_url" value="{{ public_url }}" placeholder="напр. http://192.168.1.20:8080">
+      </label>
+      <p class="muted small">Адресът, на който телефоните в мрежата достигат този компютър. Ако е празно, се използва адресът от браузъра (при „localhost“ телефоните няма да могат да отворят връзката).</p>
+      <button class="btn" type="submit">Запиши</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_new_token') }}" onsubmit="return confirm('Старият QR код ще спре да работи. Продължаване?')">
+      <button class="btn secondary" type="submit">Нова връзка (нов QR код)</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Добавяне на кандидати</h2>
+  <form method="post" action="{{ url_for('candidate_add') }}">
+    <label>Имена – по едно на ред. По желание след „;“ – бележка (град/църква).
+      <textarea name="names" rows="5" placeholder="Иван Петров; София&#10;Мария Георгиева; Пловдив"></textarea>
+    </label>
+    <button class="btn" type="submit">Добави</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Кандидати</h2>
+  <p class="muted small">Отбележете до {{ CHAIR_OPTIONS }} души като „кандидат за председател“ – само те ще могат да бъдат избрани за председател.</p>
+  {% if not cands %}<p class="muted">Все още няма въведени кандидати.</p>{% endif %}
+  <table class="tbl">
+    <thead><tr><th>Име</th><th>Бележка</th><th>Председател</th><th>Гласове</th><th></th></tr></thead>
+    <tbody>
+    {% for c in cands %}
+      <tr class="{% if c.chair_eligible %}chair-row{% endif %}">
+        <td colspan="2">
+          <form method="post" action="{{ url_for('candidate_edit', cid=c.id) }}" class="inline">
+            <input name="name" value="{{ c.name }}" required>
+            <input name="note" value="{{ c.note }}" placeholder="бележка">
+            <button class="btn tiny secondary" type="submit" title="Запиши">✓</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('candidate_chair', cid=c.id) }}">
+            <button class="btn tiny {% if not c.chair_eligible %}secondary{% endif %}" type="submit">
+              {% if c.chair_eligible %}★ Да{% else %}Не{% endif %}
+            </button>
+          </form>
+        </td>
+        <td>{{ c.votes }}</td>
+        <td>
+          <form method="post" action="{{ url_for('candidate_delete', cid=c.id) }}" onsubmit="return confirm('Изтриване на кандидата?')">
+            <button class="btn tiny danger" type="submit" title="Изтрий">✕</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

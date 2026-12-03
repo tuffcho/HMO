@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Резултати · {{ app_title }}{% endblock %}
+{% block nav %}{% include "admin_nav.html" %}{% endblock %}
+{% block content %}
+<p>
+  Подадени гласове: <strong>{{ total }}</strong>
+  · <a href="{{ url_for('export_results') }}">Изтегли резултати (CSV)</a>
+  · <a href="{{ url_for('export_ballots') }}">Изтегли всички гласове (CSV)</a>
+  · <a href="{{ url_for('admin_results') }}">Обнови</a>
+</p>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Председател</h2>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Име</th><th>Гласове</th><th></th></tr></thead>
+      <tbody>
+      {% for r in chair %}
+        <tr class="{% if loop.first and r.votes %}top{% endif %}">
+          <td>{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ r.votes }}</td>
+          <td class="barcell"><div class="bar" style="width: {{ (100 * r.votes / total) if total else 0 }}%"></div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Номинации (общо, вкл. като председател)</h2>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Име</th><th>Гласове</th><th></th></tr></thead>
+      <tbody>
+      {% for r in members %}
+        <tr class="{% if loop.index <= SEATS and r.votes %}top{% endif %}">
+          <td>{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ r.votes }}</td>
+          <td class="barcell"><div class="bar" style="width: {{ (100 * r.votes / total) if total else 0 }}%"></div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Оцветени са първите {{ SEATS }}. При равен брой гласове проверете ръчно.</p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Подадени гласове</h2>
+  {% if not ballots %}<p class="muted">Все още няма гласове.</p>{% else %}
+  <table class="tbl">
+    <thead><tr><th>№</th><th>Час</th><th>Име</th><th>Град</th><th>Църква</th><th>Председател</th><th>Номинирани</th><th></th></tr></thead>
+    <tbody>
+    {% for b, names in ballots %}
+      <tr>
+        <td>{{ b.id }}</td><td class="nowrap">{{ b.created_at }}</td><td>{{ b.voter_name }}</td><td>{{ b.city }}</td>
+        <td>{{ b.church }}</td><td>{{ b.chair_name }}</td><td class="small">{{ names|join(', ') }}</td>
+        <td>
+          <form method="post" action="{{ url_for('ballot_delete', bid=b.id) }}" onsubmit="return confirm('Изтриване на този глас?')">
+            <button class="btn tiny danger" type="submit" title="Изтрий">✕</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Изтриване на всички гласове</h2>
+  <form method="post" action="{{ url_for('ballots_reset') }}" class="inline">
+    <input name="confirm" placeholder="напишете ИЗТРИЙ">
+    <button class="btn danger" type="submit">Изтрий всички гласове</button>
+  </form>
+</section>
+{% endblock %}

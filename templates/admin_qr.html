@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}QR код · {{ app_title }}{% endblock %}
+{% block nav %}<div class="noprint">{% include "admin_nav.html" %}</div>{% endblock %}
+{% block content %}
+<div class="card center qr-page">
+  <h1>{{ app_title }}</h1>
+  <p class="big">Сканирайте, за да гласувате</p>
+  <div class="qr">{{ svg|safe }}</div>
+  <p class="url">{{ url }}</p>
+  <p class="noprint">
+    <button class="btn" onclick="window.print()">Печат</button>
+    <a class="btn secondary" href="{{ url_for('admin_qr_svg') }}">Изтегли SVG</a>
+  </p>
+  <p class="noprint muted small">Ако адресът съдържа „localhost“ или „127.0.0.1“, задайте „Публичен адрес“ в настройките – иначе телефоните няма да го отворят.</p>
+</div>
+{% endblock %}

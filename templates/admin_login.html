@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Вход · {{ app_title }}{% endblock %}
+{% block content %}
+<form method="post" class="card narrow">
+  <h1>Вход за администратор</h1>
+  <label>Парола<input type="password" name="password" autofocus required></label>
+  <button class="btn" type="submit">Вход</button>
+</form>
+{% endblock %}

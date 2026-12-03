@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Гласуване · {{ app_title }}{% endblock %}
+{% block content %}
+<h1>{{ app_title }}</h1>
+
+{% if errors %}
+<div class="flash error">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>
+{% endif %}
+
+<form method="post" id="voteForm">
+  <section class="card">
+    <h2>1. Вашите данни</h2>
+    <label>Име и фамилия<input name="voter_name" value="{{ form.voter_name }}" required maxlength="120" autocomplete="name"></label>
+    <label>Град<input name="city" value="{{ form.city }}" required maxlength="120"></label>
+    <label>Църква<input name="church" value="{{ form.church }}" required maxlength="120"></label>
+  </section>
+
+  <section class="card">
+    <h2>2. Председател</h2>
+    <p class="muted">Изберете един човек за председател.</p>
+    <div class="options">
+      {% for c in chairs %}
+      <label class="opt">
+        <input type="radio" name="chair" value="{{ c.id }}" {% if form.chair == c.id %}checked{% endif %} required>
+        <span>{{ c.name }}{% if c.note %}<small>{{ c.note }}</small>{% endif %}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Номинирани ({{ SEATS }} души)</h2>
+    <p class="muted">Председателят се включва автоматично. Изберете още {{ SEATS - 1 }} души.</p>
+    {% if cands|length > 12 %}<input type="search" id="filter" placeholder="Търсене по име…">{% endif %}
+    <div class="options" id="members">
+      {% for c in cands %}
+      <label class="opt" data-name="{{ c.name|lower }}">
+        <input type="checkbox" name="members" value="{{ c.id }}" {% if c.id in form.members %}checked{% endif %}>
+        <span>{{ c.name }}{% if c.note %}<small>{{ c.note }}</small>{% endif %}</span>
+        <em class="tag">председател</em>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="sticky">
+    <span id="counter">Избрани: 0 / {{ SEATS }}</span>
+    <button class="btn" type="submit" id="submitBtn">Изпрати</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const SEATS = {{ SEATS }};
+  const form = document.getElementById('voteForm');
+  const boxes = [...form.querySelectorAll('input[name=members]')];
+  const radios = [...form.querySelectorAll('input[name=chair]')];
+  const counter = document.getElementById('counter');
+  const btn = document.getElementById('submitBtn');
+
+  function chairId() { const r = radios.find(r => r.checked); return r ? r.value : null; }
+
+  function update() {
+    const ch = chairId();
+    boxes.forEach(b => {
+      const isChair = b.value === ch;
+      b.closest('.opt').classList.toggle('is-chair', isChair);
+      if (isChair) b.checked = true;
+    });
+    const n = boxes.filter(b => b.checked).length;
+    boxes.forEach(b => {
+      const isChair = b.value === ch;
+      b.disabled = isChair || (!b.checked && n >= SEATS);
+    });
+    counter.textContent = 'Избрани: ' + n + ' / ' + SEATS + (ch ? '' : ' · няма избран председател');
+    const ok = n === SEATS && ch;
+    counter.classList.toggle('ok', !!ok);
+    btn.disabled = !ok;
+  }
+
+  radios.forEach(r => r.addEventListener('change', () => {
+    // при смяна на председателя махаме отметката от стария, ако е бил добавен автоматично
+    boxes.forEach(b => { if (b.closest('.opt').classList.contains('is-chair') && b.value !== chairId()) b.checked = false; });
+    update();
+  }));
+  boxes.forEach(b => b.addEventListener('change', update));
+
+  form.addEventListener('submit', e => {
+    boxes.forEach(b => b.disabled = false); // за да се изпратят всички отметки
+    if (!confirm('Потвърждавате ли избора си? След изпращане не може да се промени.')) {
+      e.preventDefault(); update();
+    }
+  });
+
+  const filter = document.getElementById('filter');
+  if (filter) filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    form.querySelectorAll('#members .opt').forEach(o => o.style.display = o.dataset.name.includes(q) ? '' : 'none');
+  });
+
+  update();
+})();
+</script>
+{% endblock %}
