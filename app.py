@@ -25,7 +25,7 @@ DB_PATH = os.path.join(DATA_DIR, "hmo.db")
 
 SEATS = int(os.environ.get("SEATS", "9"))                  # колко кандидати номинира всеки
 CHAIR_OPTIONS = int(os.environ.get("CHAIR_OPTIONS", "9"))  # макс. брой кандидати за председател
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")  # празно = админ без парола
 TITLE = os.environ.get("APP_TITLE", "Номинации")
 
 
@@ -161,7 +161,7 @@ def qr_svg(data):
 def admin_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
-        if not session.get("admin"):
+        if ADMIN_PASSWORD and not session.get("admin"):
             return redirect(url_for("admin_login", next=request.path))
         return view(*args, **kwargs)
     return wrapper
@@ -169,7 +169,8 @@ def admin_required(view):
 
 @app.context_processor
 def inject_globals():
-    return {"app_title": TITLE, "SEATS": SEATS, "CHAIR_OPTIONS": CHAIR_OPTIONS}
+    return {"app_title": TITLE, "SEATS": SEATS, "CHAIR_OPTIONS": CHAIR_OPTIONS,
+            "admin_has_password": bool(ADMIN_PASSWORD)}
 
 
 # ---------------------------------------------------------------- публична част
@@ -264,6 +265,8 @@ def vote_done(token):
 
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
+    if not ADMIN_PASSWORD:
+        return redirect(url_for("admin"))
     if request.method == "POST":
         if secrets.compare_digest(request.form.get("password", ""), ADMIN_PASSWORD):
             session["admin"] = True
@@ -291,7 +294,8 @@ def admin():
                            voting_open=get_setting("voting_open") == "1",
                            public_url=get_setting("public_url"),
                            vote_url=vote_url(),
-                           weak_password=ADMIN_PASSWORD == "admin")
+                           weak_password=ADMIN_PASSWORD == "admin",
+                           no_password=not ADMIN_PASSWORD)
 
 
 @app.post("/admin/candidates/add")

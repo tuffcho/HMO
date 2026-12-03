@@ -14,7 +14,8 @@
 
 1. Инсталирайте [Docker Desktop](https://www.docker.com/products/docker-desktop/) и го стартирайте.
 2. Свалете проекта в `D:\HMO` (git clone или ZIP от GitHub).
-3. Отворете `docker-compose.yml` и сменете `ADMIN_PASSWORD`.
+3. В `docker-compose.yml` `ADMIN_PASSWORD` е празна – админ панелът е **без парола**.
+   Преди истинското гласуване напишете парола там и рестартирайте (`start.bat`).
 4. Стартирайте `start.bat` (двоен клик) или в PowerShell:
 
 ```bash
@@ -25,7 +26,7 @@ cd D:\HMO
 docker compose up -d --build
 ```
 
-5. Отворете http://localhost:8080/admin и влезте с паролата.
+5. Отворете http://localhost:8080/admin (ако има зададена парола – влезте с нея).
 
 Спиране: `stop.bat` или `docker compose down`. Данните в `D:\HMO\data` остават.
 
@@ -53,7 +54,7 @@ docker compose up -d --build
 
 | Променлива      | По подразбиране | Описание                                         |
 |-----------------|-----------------|--------------------------------------------------|
-| `ADMIN_PASSWORD`| `admin`         | Парола за админ панела                          |
+| `ADMIN_PASSWORD`| `admin`         | Парола за админ панела; празно = без парола     |
 | `APP_TITLE`     | `Номинации`     | Заглавие на страниците                           |
 | `SEATS`         | `9`             | Колко души номинира всеки (вкл. председателя)    |
 | `CHAIR_OPTIONS` | `9`             | Максимален брой кандидати за председател         |

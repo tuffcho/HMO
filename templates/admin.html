@@ -3,6 +3,9 @@
 {% block nav %}{% include "admin_nav.html" %}{% endblock %}
 {% block content %}
 
+{% if no_password %}
+<div class="flash error">Админ панелът е <strong>без парола</strong> – всеки, който знае адреса …/admin, може да го отвори. Задайте ADMIN_PASSWORD в docker-compose.yml преди истинското гласуване.</div>
+{% endif %}
 {% if weak_password %}
 <div class="flash error">Паролата за админ е по подразбиране („admin“). Сменете я в docker-compose.yml (ADMIN_PASSWORD).</div>
 {% endif %}

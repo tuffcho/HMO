@@ -3,5 +3,5 @@
   <a href="{{ url_for('admin') }}">Кандидати и настройки</a>
   <a href="{{ url_for('admin_qr') }}">QR код</a>
   <a href="{{ url_for('admin_results') }}">Резултати</a>
-  <a href="{{ url_for('admin_logout') }}" class="right">Изход</a>
+  {% if admin_has_password %}<a href="{{ url_for('admin_logout') }}" class="right">Изход</a>{% endif %}
 </nav>
